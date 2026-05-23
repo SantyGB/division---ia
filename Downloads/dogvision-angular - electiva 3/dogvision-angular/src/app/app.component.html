@@ -1,0 +1,251 @@
+<!-- HEADER -->
+<div class="header">
+  <div class="logo">
+    <span class="logo-text">Dog<span>Vision</span> AI</span>
+  </div>
+  <div class="header-actions">
+    <button 
+      type="button" 
+      class="nav-btn" 
+      [class.nav-btn--active]="activePage() === 'home'"
+      (click)="activePage.set('home')">
+      Detector
+    </button>
+    <button 
+      type="button" 
+      class="nav-btn"
+      [class.nav-btn--active]="activePage() === 'metrics'"
+      (click)="activePage.set('metrics')">
+      Gráficas
+    </button>
+  </div>
+  <div class="header-badge">
+    MODELO v2.1 · {{ modelOk() ? 'ACTIVO' : 'SIN MODELO' }}
+  </div>
+</div>
+
+<!-- ── PÁGINA HOME ── -->
+<div class="layout" *ngIf="activePage() === 'home'">
+
+  <!-- IZQUIERDA -->
+  <div>
+    <!-- STATS BAR -->
+    <div class="stats-bar">
+      <div class="stat-item">
+        <div class="stat-val">{{ stats().total }}</div>
+        <div class="stat-label">Analizadas</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-val">{{ avgConfidence() }}</div>
+        <div class="stat-label">Confianza media</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-val correct-val">{{ stats().correct }}</div>
+        <div class="stat-label">Correctas</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-val wrong-val">{{ stats().wrong }}</div>
+        <div class="stat-label">Incorrectas</div>
+      </div>
+    </div>
+
+    <!-- UPLOAD ZONE -->
+    <div
+      class="upload-zone"
+      [class.drag-over]="dragOver()"
+      (dragover)="onDragOver($event)"
+      (dragleave)="onDragLeave($event)"
+      (drop)="onDrop($event)"
+      (click)="fileInput.click()">
+
+      <input
+        #fileInput
+        type="file"
+        multiple
+        accept="image/*"
+        (change)="handleFiles($event)"
+        hidden>
+
+      <div class="upload-icon">
+  <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3" y="3" width="18" height="18" rx="3" ry="3"/>
+    <circle cx="8.5" cy="8.5" r="1.5"/>
+    <polyline points="21 15 16 10 5 21"/>
+  </svg>
+</div>
+      <div class="upload-title">Arrastra imágenes o haz clic para subir</div>
+      <div class="upload-sub">Soporta JPG, PNG, WEBP · Máx 10 MB por imagen</div>
+      <button
+        type="button"
+        class="upload-btn"
+        (click)="fileInput.click(); $event.stopPropagation()">
+        ↑ &nbsp;Seleccionar imágenes
+      </button>
+    </div>
+
+    <!-- LOADER -->
+    @if (loading()) {
+      <div class="loader">
+        <div class="loader-bar"><div class="loader-fill"></div></div>
+        <div class="loader-text">Analizando con IA...</div>
+      </div>
+    }
+
+    <!-- RESULTADOS -->
+    @if (results().length > 0) {
+      <div class="section-label">Resultados</div>
+      <div class="results-grid">
+        @for (card of results(); track card.id) {
+          <div class="result-card" style="position: relative;">
+            <button class="card-close-btn" (click)="removeCard(card.id)" title="Eliminar resultado">×</button>
+            <div class="card-image-wrap">
+              <img class="result-card-img" [src]="card.imgUrl" [alt]="card.breed">
+              @if (card.gradcamUrl) {
+                <div class="gradcam-overlay">
+                  <img class="gradcam-img" [src]="card.gradcamUrl" [alt]="'Grad-CAM ' + card.breed">
+                  <span class="gradcam-badge">GradCAM</span>
+                </div>
+              }
+            </div>
+            <div class="result-card-body">
+              <div class="result-card-top">
+                <div class="result-breed">{{ card.breed }}</div>
+                <div class="confidence-pill">{{ card.confidence }}%</div>
+              </div>
+              <div class="confidence-bar-wrap">
+                <div class="confidence-bar-fill" [style.width.%]="card.confidence"></div>
+              </div>
+              <div class="trait-tags">
+                @for (alt of alternatives(card); track alt.breed) {
+                  <span class="trait-tag">{{ alt.breed }} · {{ alt.confidence }}%</span>
+                }
+              </div>
+              <div class="result-care">Inferencia en {{ card.inferenceMs }} ms</div>
+              <div class="feedback-row">
+                @if (card.feedback === null) {
+                  <button class="feedback-btn correct" (click)="feedback(card.id, 'correct')">✓ Correcto</button>
+                  <button class="feedback-btn wrong" (click)="feedback(card.id, 'wrong')">✗ Incorrecto</button>
+                } @else {
+                  <div class="feedback-locked"
+                    [class.feedback-correct]="card.feedback === 'correct'"
+                    [class.feedback-wrong]="card.feedback === 'wrong'">
+                    @if (card.feedback === 'correct') { ✓ Marcado como correcto }
+                    @else { ✗ Marcado como incorrecto }
+                  </div>
+                }
+              </div>
+              @if (card.breedInfo) {
+                <div class="breed-info-section">
+                  <div class="breed-info-title">
+                    <span class="breed-info-icon"></span> Información de la raza
+                  </div>
+                  <p class="breed-info-desc">{{ card.breedInfo.description }}</p>
+                  <div class="breed-info-grid">
+                    <div class="breed-info-item">
+                      <div class="breed-info-label">Temperamento</div>
+                      <div class="breed-info-val">{{ card.breedInfo.temperament }}</div>
+                    </div>
+                    <div class="breed-info-item">
+                      <div class="breed-info-label">Tamaño</div>
+                      <div class="breed-info-val">{{ card.breedInfo.size }}</div>
+                    </div>
+                    <div class="breed-info-item">
+                      <div class="breed-info-label">Energía</div>
+                      <div class="breed-info-val">{{ card.breedInfo.energy }}</div>
+                    </div>
+                    <div class="breed-info-item">
+                      <div class="breed-info-label">Vida promedio</div>
+                      <div class="breed-info-val">{{ card.breedInfo.lifespan }}</div>
+                    </div>
+                    <div class="breed-info-item breed-info-item--full">
+                      <div class="breed-info-label">Origen</div>
+                      <div class="breed-info-val">{{ card.breedInfo.origin }}</div>
+                    </div>
+                  </div>
+                </div>
+              }
+              <div class="comments-section">
+                <div class="comments-title">
+                  Comentarios
+                  @if (card.comments.length > 0) {
+                    <span class="comments-count">{{ card.comments.length }}</span>
+                  }
+                </div>
+                @if (card.comments.length > 0) {
+                  <div class="comments-list">
+                    @for (cm of card.comments; track cm.id) {
+                      <div class="comment-item">
+                        <div class="comment-text">{{ cm.text }}</div>
+                        <div class="comment-footer">
+                          <span class="comment-date">{{ formatDate(cm.timestamp) }}</span>
+                          <button class="comment-delete" (click)="deleteComment(card.id, cm.id)" title="Eliminar comentario">×</button>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                } @else {
+                  <div class="comments-empty">Aún no hay comentarios para esta imagen</div>
+                }
+                <div class="comment-input-row">
+                  <textarea
+                    class="comment-input"
+                    rows="2"
+                    placeholder="Escribe un comentario..."
+                    [(ngModel)]="commentInputs[card.id]"
+                    (keydown.enter)="$event.preventDefault(); addComment(card.id)">
+                  </textarea>
+                  <button
+                    class="comment-submit"
+                    (click)="addComment(card.id)"
+                    [disabled]="!commentInputs[card.id].trim()">
+                    Guardar
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-card">
+      <div class="sidebar-card-header">
+        <div class="sidebar-card-title">Historial</div>
+        <button class="clear-btn" (click)="clearHistory()">Limpiar</button>
+      </div>
+      <div class="history-list">
+        @if (history().length === 0) {
+          <div class="history-empty">Sin análisis aún</div>
+        }
+        @for (h of history(); track h.id) {
+          <div class="history-item">
+            @if (h.imgUrl) {
+              <img class="history-thumb" [src]="h.imgUrl" [alt]="h.breed">
+            } @else {
+              <div class="history-thumb history-thumb-placeholder">🐶</div>
+            }
+            <div class="history-info">
+              <div class="history-breed">{{ h.breed }}</div>
+              <div class="history-conf">{{ h.confidence }}%</div>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+
+</div>
+<!-- ── FIN PÁGINA HOME ── -->
+
+<!-- ── PÁGINA MÉTRICAS ── -->
+<div *ngIf="activePage() === 'metrics'">
+  <app-metrics (goBack)="activePage.set('home')"></app-metrics>
+</div>
+
+<!-- TOAST -->
+<div class="toast" [class.show]="toastVisible()">
+  {{ toastMsg() }}
+</div>

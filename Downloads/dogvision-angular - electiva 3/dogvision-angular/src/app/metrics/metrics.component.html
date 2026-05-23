@@ -1,0 +1,256 @@
+<!-- ── METRICS PAGE ──────────────────────────────────────────────── -->
+<div class="metrics-page">
+
+  <!-- HEADER -->
+  <div class="metrics-header">
+    <div class="metrics-header-left">
+      <div class="metrics-back" (click)="goBack.emit()">
+        <span class="back-arrow">←</span> Volver al análisis
+      </div>
+      <h1 class="metrics-title">Métricas del Modelo</h1>
+      <div class="metrics-subtitle">DogVision AI · EfficientNet-B3 · 120 razas · Entrenado {{ trainedAt }}</div>
+    </div>
+    <div class="metrics-device-badge">
+      <span class="device-icon"></span> {{ device.toUpperCase() }}
+    </div>
+  </div>
+
+  <!-- ── STAT CARDS ROW ─────────────────────────────────────────── -->
+  <div class="stat-cards">
+
+    <div class="stat-card stat-card--accent">
+      <div class="stat-card-label">Precisión test</div>
+      <div class="stat-card-val">{{ (testPrecision * 100).toFixed(2) }}%</div>
+      <div class="stat-card-bar">
+        <div class="stat-card-bar-fill" [style.width.%]="testPrecision * 100"></div>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-card-label">Recall test</div>
+      <div class="stat-card-val">{{ (testRecall * 100).toFixed(2) }}%</div>
+      <div class="stat-card-bar">
+        <div class="stat-card-bar-fill" [style.width.%]="testRecall * 100"></div>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-card-label">F1-Score</div>
+      <div class="stat-card-val">{{ (testF1 * 100).toFixed(2) }}%</div>
+      <div class="stat-card-bar">
+        <div class="stat-card-bar-fill" [style.width.%]="testF1 * 100"></div>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-card-label">Mejor Val Acc</div>
+      <div class="stat-card-val">{{ (bestValAcc * 100).toFixed(2) }}%</div>
+      <div class="stat-card-bar">
+        <div class="stat-card-bar-fill" [style.width.%]="bestValAcc * 100"></div>
+      </div>
+    </div>
+
+    <div class="stat-card stat-card--neutral">
+      <div class="stat-card-label">Épocas</div>
+      <div class="stat-card-val">{{ epochs }}</div>
+      <div class="stat-card-sub">entrenamiento</div>
+    </div>
+
+    <div class="stat-card stat-card--neutral">
+      <div class="stat-card-label">Clases</div>
+      <div class="stat-card-val">{{ numClasses }}</div>
+      <div class="stat-card-sub">razas</div>
+    </div>
+
+  </div>
+
+  <!-- ── TRAINING CURVES ────────────────────────────────────────── -->
+<div class="section">
+  <div class="section-header">
+    <span class="section-dot"></span>
+    <span class="section-title">Curvas de entrenamiento</span>
+  </div>
+
+  <!-- Tab switcher -->
+  <div class="tab-bar">
+    <button class="tab-btn" [class.active]="activeChart === 'loss'" (click)="activeChart = 'loss'">Loss</button>
+    <button class="tab-btn" [class.active]="activeChart === 'acc'"  (click)="activeChart = 'acc'">Accuracy</button>
+    <button class="tab-btn" [class.active]="activeChart === 'img'"  (click)="activeChart = 'img'">Imagen original</button>
+  </div>
+
+  <!-- SVG Loss chart -->
+  <div *ngIf="activeChart === 'loss'" class="chart-wrap">
+    <div class="svg-responsive-wrap">
+      <svg class="line-chart" viewBox="0 0 860 260" preserveAspectRatio="xMidYMid meet">
+        <defs>
+          <linearGradient id="trainGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#6c6fff" stop-opacity="0.25"/>
+            <stop offset="100%" stop-color="#6c6fff" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="valGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#f87171" stop-opacity="0.2"/>
+            <stop offset="100%" stop-color="#f87171" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <g *ngFor="let y of gridYLines('loss')">
+          <line [attr.x1]="pad" [attr.x2]="svgW - pad"
+                [attr.y1]="y.py" [attr.y2]="y.py"
+                stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
+          <text [attr.x]="pad - 6" [attr.y]="y.py + 4"
+                fill="rgba(255,255,255,0.3)" font-size="11" text-anchor="end">{{ y.val }}</text>
+        </g>
+        <text *ngFor="let x of epochLabels" [attr.x]="x.px" [attr.y]="svgH - 6"
+              fill="rgba(255,255,255,0.3)" font-size="11" text-anchor="middle">{{ x.ep }}</text>
+        <polygon [attr.points]="areaPoints(trainLoss, 'loss')" fill="url(#trainGrad)"/>
+        <polygon [attr.points]="areaPoints(valLoss, 'loss')" fill="url(#valGrad)"/>
+        <polyline [attr.points]="linePoints(trainLoss, 'loss')"
+                  fill="none" stroke="#6c6fff" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+        <polyline [attr.points]="linePoints(valLoss, 'loss')"
+                  fill="none" stroke="#f87171" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"
+                  stroke-dasharray="6 3"/>
+      </svg>
+    </div>
+    <div class="chart-legend">
+      <span class="legend-item"><span class="legend-dot" style="background:#6c6fff"></span> Train Loss</span>
+      <span class="legend-item"><span class="legend-dot legend-dot--dash" style="background:#f87171"></span> Val Loss</span>
+    </div>
+  </div>
+
+  <!-- SVG Accuracy chart -->
+  <div *ngIf="activeChart === 'acc'" class="chart-wrap">
+    <div class="svg-responsive-wrap">
+      <svg class="line-chart" viewBox="0 0 860 260" preserveAspectRatio="xMidYMid meet">
+        <defs>
+          <linearGradient id="trainAccGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#34d399" stop-opacity="0.25"/>
+            <stop offset="100%" stop-color="#34d399" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="valAccGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.2"/>
+            <stop offset="100%" stop-color="#fbbf24" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <g *ngFor="let y of gridYLines('acc')">
+          <line [attr.x1]="pad" [attr.x2]="svgW - pad"
+                [attr.y1]="y.py" [attr.y2]="y.py"
+                stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
+          <text [attr.x]="pad - 6" [attr.y]="y.py + 4"
+                fill="rgba(255,255,255,0.3)" font-size="11" text-anchor="end">{{ y.val }}</text>
+        </g>
+        <text *ngFor="let x of epochLabels" [attr.x]="x.px" [attr.y]="svgH - 6"
+              fill="rgba(255,255,255,0.3)" font-size="11" text-anchor="middle">{{ x.ep }}</text>
+        <polygon [attr.points]="areaPoints(trainAcc, 'acc')" fill="url(#trainAccGrad)"/>
+        <polygon [attr.points]="areaPoints(valAcc, 'acc')" fill="url(#valAccGrad)"/>
+        <polyline [attr.points]="linePoints(trainAcc, 'acc')"
+                  fill="none" stroke="#34d399" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+        <polyline [attr.points]="linePoints(valAcc, 'acc')"
+                  fill="none" stroke="#fbbf24" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"
+                  stroke-dasharray="6 3"/>
+      </svg>
+    </div>
+    <div class="chart-legend">
+      <span class="legend-item"><span class="legend-dot" style="background:#34d399"></span> Train Acc</span>
+      <span class="legend-item"><span class="legend-dot legend-dot--dash" style="background:#fbbf24"></span> Val Acc</span>
+    </div>
+  </div>
+
+  <!-- Imagen training_curves.png del repo -->
+  <div *ngIf="activeChart === 'img'" class="img-chart-wrap">
+    <img
+      src="https://raw.githubusercontent.com/CCRTHT/RAZZAS/main/training_curves.png"
+      alt="Training curves"
+      class="repo-img">
+  </div>
+</div>
+
+  <!-- ── CONFUSION MATRIX ───────────────────────────────────────── -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-dot"></span>
+      <span class="section-title">Matriz de confusión</span>
+    </div>
+    <div class="img-chart-wrap">
+      <img
+        src="https://raw.githubusercontent.com/CCRTHT/RAZZAS/main/confusion_matrix.png"
+        alt="Confusion matrix"
+        class="repo-img confusion-img">
+    </div>
+  </div>
+
+  <!-- ── PER CLASS REPORT ───────────────────────────────────────── -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-dot"></span>
+      <span class="section-title">Rendimiento por raza</span>
+      <div class="filter-row">
+        <input
+          class="filter-input"
+          type="text"
+          placeholder="Buscar raza..."
+          [(ngModel)]="filterText">
+        <select class="filter-select" [(ngModel)]="sortBy">
+          <option value="f1">Ordenar por F1</option>
+          <option value="precision">Ordenar por Precisión</option>
+          <option value="recall">Ordenar por Recall</option>
+          <option value="name">Ordenar por nombre</option>
+        </select>
+        <button class="sort-dir-btn" (click)="sortAsc = !sortAsc">
+          {{ sortAsc ? '↑ Asc' : '↓ Desc' }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Summary chips para clases perfectas / bajas -->
+    <div class="summary-chips">
+      <span class="chip chip--green">
+        ✓ {{ perfectClasses }} clases con F1 = 1.0
+      </span>
+      <span class="chip chip--red">
+        ✗ {{ lowClasses }} clases con F1 &lt; 0.70
+      </span>
+      <span class="chip chip--gray">
+        Total: {{ numClasses }} razas
+      </span>
+    </div>
+
+    <div class="class-table-wrap">
+      <table class="class-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Raza</th>
+            <th>Precisión</th>
+            <th>Recall</th>
+            <th>F1</th>
+            <th>Support</th>
+            <th class="bar-col">F1 visual</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let row of filteredClasses; let i = index"
+              [class.row-perfect]="row.f1 === 1" [class.row-low]="row.f1 < 0.65">
+            <td class="idx-cell">{{ i + 1 }}</td>
+            <td class="name-cell">{{ row.name }}</td>
+            <td class="num-cell">{{ (row.precision * 100).toFixed(1) }}%</td>
+            <td class="num-cell">{{ (row.recall * 100).toFixed(1) }}%</td>
+            <td class="num-cell f1-cell" [class.f1-high]="row.f1 >= 0.9" [class.f1-mid]="row.f1 >= 0.7 && row.f1 < 0.9" [class.f1-low]="row.f1 < 0.7">
+              {{ (row.f1 * 100).toFixed(1) }}%
+            </td>
+            <td class="num-cell">{{ row.support }}</td>
+            <td class="bar-col">
+              <div class="mini-bar-wrap">
+                <div class="mini-bar-fill"
+                  [style.width.%]="row.f1 * 100"
+                  [class.mini-bar-high]="row.f1 >= 0.9"
+                  [class.mini-bar-mid]="row.f1 >= 0.7 && row.f1 < 0.9"
+                  [class.mini-bar-low]="row.f1 < 0.7">
+                </div>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
